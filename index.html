@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kingdom Builder setup</title>
+<meta name="claude:search" content="A setup randomizer for the board game Kingdom Builder. Switch on the base game and any expansions or mini expansions, then shuffle to get four rotated boards drawn as a full hex map, three scoring cards, task cards, nomad tiles and special pieces. Crimson page with a large coloured hex map. Also a game setup generator or board picker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--red:light-dark(#8a1530,#3d0a17);--deep:light-dark(#6a0d23,#270610);--onred:#fff4f2;--soft:light-dark(#f3c9cd,#e0aeb5);
+--gold:#f6c445;--goldink:#3a1604;
+--bg:light-dark(#fff,#19060b);--ink:light-dark(#2b0a12,#fbe9eb);--mute:light-dark(#6d4650,#cfa6ae);
+--card:light-dark(#fff,#2b0d15);--line:light-dark(#e6ccd1,#57232f);--tint:light-dark(#fbeef0,#240a11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",Candara,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}
+h1,h2{font-family:"Grenze Gotisch","Old English Text MT",Georgia,serif;font-weight:600;line-height:1.05}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:30px}h3{font-size:20px;line-height:1.2}
+.band{padding:24px max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.top{background:var(--red);color:var(--onred);padding-bottom:36px}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{min-height:44px;border-radius:10px;border:2px solid transparent;background:none;padding:6px 14px;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.low :focus-visible,.cardx :focus-visible{outline-color:light-dark(#8a1530,#f6c445)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.go{background:var(--gold);color:var(--goldink);font-size:19px;padding-inline:22px}
+.ghost{border-color:color-mix(in srgb,currentColor 45%,transparent)}
+.sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sets+.sets{margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--deep);color:var(--soft);border-radius:99px;padding:4px 16px 4px 12px;font-weight:500}
+.chip i{width:18px;height:18px;border-radius:5px;border:2px solid currentColor;flex:none;display:grid;place-items:center}
+.chip[aria-pressed=true],.chip[aria-pressed=mixed]{background:var(--onred);color:#5d0a1e;font-weight:700}
+.chip[aria-pressed=true] i,.chip[aria-pressed=mixed] i{background:#8a1530;border-color:#8a1530}
+.chip[aria-pressed=true] i::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.chip[aria-pressed=mixed] i::after{content:"";width:9px;height:3px;background:#fff}
+.note{min-height:26px;margin-top:12px;color:var(--soft);font-size:16px}
+.note.warn{color:var(--gold);font-weight:700}
+.play{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;margin-top:6px;align-items:start}
+.caps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cap{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;padding:8px 2px}
+.cap b{display:block;font-size:18px;line-height:1.15}.cap span{font-size:15px;color:var(--soft)}
+.tools{display:flex;gap:6px;flex:none}
+.tools button{padding:4px 11px;font-size:15px;border-color:color-mix(in srgb,currentColor 38%,transparent)}
+.tools [aria-pressed=true]{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+#map{display:block;width:100%;height:auto}
+#map.deal g.q{animation:deal .38s both cubic-bezier(.2,.8,.3,1)}
+@keyframes deal{from{opacity:0;transform:translateY(-14px)}}
+.side{display:grid;gap:12px}
+.cardx{background:var(--card);color:var(--ink);border-radius:12px;padding:14px 16px;display:grid;gap:4px}
+.cardx p{font-size:16px}
+.cardx .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
+.from{font-size:15px;color:var(--mute)}
+.now{display:inline-block;background:#c2132f;color:#fff;border-radius:5px;padding:0 7px;font-size:14px;font-weight:700}
+.cardx .tools [aria-pressed=true]{background:light-dark(#8a1530,#f6c445);color:light-dark(#fff,#3a1604);border-color:transparent}
+.low{background:var(--bg)}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.steps svg,.tiles svg{width:28px;height:28px}
+.steps b,.tiles b{font-size:18px}
+.tiles li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tiles em{font-style:normal;font-weight:700;white-space:nowrap}
+.steps p,.tiles p{color:var(--mute);font-size:16px}
+h2+ul{margin-top:12px}
+.isl{max-width:240px;display:block;margin-top:8px;width:100%!important;height:auto!important}
+.tune{background:var(--tint)}
+.tune fieldset{border:0;padding:0;margin:0 0 26px}.tune legend{font-weight:800;font-size:20px;padding:0;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px 28px;margin:16px 0 28px}
+.opts label{display:grid;gap:4px;font-weight:700}
+.opts small{font-weight:400;font-size:15px;color:var(--mute)}
+select{min-height:44px;font-size:16px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:6px 10px;width:100%}
+.opts .chk{grid-template-columns:26px 1fr;column-gap:10px;align-content:start}
+.chk input{width:24px;height:24px;margin:0;accent-color:#a51c3b}.chk small{grid-column:2}
+#picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));column-gap:48px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{background:var(--card);border-color:var(--line);font-weight:500;font-size:16px;color:var(--mute);text-decoration:line-through}
+.pick button[aria-pressed=true]{border-color:light-dark(#8a1530,#d8667d);color:var(--ink);font-weight:700;text-decoration:none}
+.pick+.sub,.sub{margin:10px 0 4px;color:var(--mute);font-size:15px}
+textarea{width:100%;height:220px;margin-top:12px;font:inherit;font-size:16px;border-radius:10px;padding:10px}
+footer{background:var(--deep);color:var(--soft);font-size:15px}
+@media(max-width:900px){.play,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.go{flex:1 1 100%}.chip{padding:4px 12px 4px 9px;gap:6px;font-size:16px}.cap{align-content:start}.tools button{padding:4px 9px}}
+@media(prefers-reduced-motion:reduce){#map.deal g.q{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="band top"><div class="in">
+  <div class="head">
+    <h1>Kingdom Builder setup</h1>
+    <div class="acts">
+      <button class="go" id="shuffle" data-do="shuffle">New setup</button>
+      <button class="ghost" id="undo" data-do="undo">Undo</button>
+      <button class="ghost" id="copy" data-do="copy">Copy as text</button>
+    </div>
+  </div>
+  <div class="sets" id="sets" role="group" aria-label="Base game and expansions"></div>
+  <div class="sets" id="minis" role="group" aria-label="Mini expansions"></div>
+  <p class="note" id="note" role="status"></p>
+  <textarea id="text" aria-label="Setup as text" readonly hidden></textarea>
+  <div class="play">
+    <div>
+      <div class="caps" id="capsA"></div>
+      <svg id="map" role="img" aria-label="Map of the four boards"></svg>
+      <div class="caps" id="capsB"></div>
+    </div>
+    <div class="side" id="cards"></div>
+  </div>
+</div></section>
+
+<section class="band low"><div class="in cols">
+  <div><h2>Set out these pieces</h2><ul class="steps" id="steps"></ul></div>
+  <div><h2>Location tiles</h2><ul class="tiles" id="tiles"></ul></div>
+</div></section>
+
+<section class="band tune low" id="fine"><div class="in">
+  <h2>Fine-tune the box</h2>
+  <div class="opts">
+    <label for="players">Players<select id="players"><option>2<option>3<option>4<option>5</select><small id="pnote"></small></label>
+    <label for="m-capitol">Capitol appears<select id="m-capitol"><option value="rule">With Oracle or Harbor (rulebook)<option value="always">On any castle (variant)</select></label>
+    <label for="m-caves">Caves appear<select id="m-caves"><option value="always">Every game<option value="rule">Only with Tavern (fan variant)</select></label>
+    <label for="m-island">Island appears<select id="m-island"><option value="always">Every game<option value="rule">Only with Harbor or Lighthouse (fan variant)</select></label>
+    <label class="chk" for="spread"><input type="checkbox" id="spread"><span>Use every chosen set</span><small>Deals at least one board from each set you switched on, up to four.</small></label>
+  </div>
+  <div id="picks"></div>
+</div></section>
+</main>
+<footer class="band"><div class="in">An unofficial fan tool. Kingdom Builder was designed by Donald X. Vaccarino and is published by Queen Games. Rules here are short reminders, so the rulebook and cards have the final word.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), rnd=n=>Math.floor(Math.random()*n), one=a=>a[rnd(a.length)];
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const keep=(list,old)=>list.includes(old)?old:list.length?one(list):null;
+
+/* ---------- Game data ---------- */
+const SETS={base:'Base game',nomads:'Nomads',crossroads:'Crossroads',marshlands:'Marshlands',harvest:'Harvest'};
+const MINIS={capitol:'Capitol',caves:'Caves',island:'Island',emperor:"Emperor's Choice"};
+const TERRAIN={C:'Canyon',D:'Desert',F:'Flowers',G:'Grass',T:'Forest'};
+/* Letters: C canyon, D desert, F flowers, G grass, T forest, W water, M mountain, B swamp, H farmland,
+   L location, S silver hex (kinds listed in reading order in `s`). `l` lists locations in reading order. */
+const B={
+farm:{set:'base',l:['farm','farm'],s:['castle'],m:'DDCWWTTTGG DSCWTTTLGG CCCFFFTCFF CCFFWDDCCF CGGWFFDDCC GGLFWFWDDC GGGTFFWWDD GGTTMWWWDW GMTTWWWWWW TTTWWWWWWW'},
+oasis:{set:'base',l:['oasis','oasis'],s:['castle'],m:'DDCWWTTGGG DCWFFTTTGG DDWFFTTLFG WWWFGTFFFF WWWWGGGGFF WTTWGGCCDC WTCTWGCCDC WSCFWLDDCW WWCFWWWDDW WWWWWWWWWW'},
+oracle:{set:'base',l:['oracle'],s:['castle','castle'],m:'GGGTTWGTTT GGGSTWGTTT GFFGTTWGGT FFCGTWFLTT FFFCCWFFWW MMCGGWWWDD CCCMGFFFDD CCSDMDFFCC WWWDDDDMCC WWWWDDDDDC'},
+tower:{set:'base',l:['tower','tower'],s:['castle'],m:'TTTTMMGMCC TMTTFGMMMC FFTFFFGGWM DFFFWLGWMM DDDDFWGWCC DCDDDWWCGC DDCDDWFSGC CCLDWFFFGG DCWWWTTFGG DCCWTTTGGG'},
+tavern:{set:'base',l:['tavern','tavern'],s:['castle'],m:'FDDMMDDCCC FFDDDMMCCC FFFFFFFMMM WWFSGGTTMM FFWWGGGTTC FCCWGTTCCC DFLCWTTLCG DDCWTTGGGG DDDWTTTGGG DDWWTTTGGG'},
+paddock:{set:'base',l:['paddock','paddock'],s:['castle'],m:'CCCDDWDDDD MMCDDWDDDD MMCMMWDDLF MCMMWMDFFF CCTTWMMCFF CTTWCCCMFF CLTTWFFFFF GGTWGSGFGT GGTTWGGGGT GGTTWGGGTT'},
+barn:{set:'base',l:['barn','barn'],s:['castle'],m:'CDDDDDDDDD CCCDDDDDCD MMMDMMLDDC CMMMMMFFCC CCCMMWFFFC GCCCMFFWTC GGLTTFWFFT GGTTFFGSTT GGGTTWGGTT GGGTWGGTTT'},
+harbor:{set:'base',l:['harbor'],s:['castle','castle'],m:'GGTTTWGTTF GFTTWGTTFF GFFTWGGFFF FFTTWGMFDD CFSTWGDDDD CCTWGGMMDD CCWWWGDDDC WWGGWWLCMC WDSGWMWCCC WDDWWWWCCC'},
+caravan:{set:'nomads',l:['caravan','caravan'],s:['nomad'],m:'WWGGWWWFFF WGGTWWWFFF WWWGTWWDDF TTWSTWDMFF TTTWWWDDGG TTTTCDGGGG TTLCCCGGMG TCCCCGLDDG CMCCCFFFDD CCCFFFFDDD'},
+garden:{set:'nomads',l:['garden','garden'],s:['nomad'],m:'CCCWWWWDDD CCCWLFDDMD CCCCCCFDMD CGGCCMFMDD CGGGDMMFFF TFGLDDFFFF TTFFDMFGGF TTMFMTSGGG TMTTTTWWGG TTTTWWWGGG'},
+quarry:{set:'nomads',l:['quarry'],s:['nomad','nomad','nomad'],m:'GGGWWWMCCC GGWTDWWWCC GMWTLDDDWM FWTTCCDFFF FWGGCCDDMF FWSGCCDSFF FFWGCCCFFF DWGGCSTTFF DDWWGTTMTT DDDWWTMTTT'},
+village:{set:'nomads',l:['village','village'],s:['nomad'],m:'DDDDDDDGGG DDDMDFFFGG DMDDDFWFGT CFWDSWFTTT CFFWWWFLCT CFFFWWFCCC CCCLTWWFMC GCGGTWFCCC GGGGTTTTCM GGGTTTTTMM'},
+lighthouse:{set:'crossroads',l:['lodge','lighthouse'],s:['castle'],m:'TTTTWWFFFF TTTTWDFFFF CTTTTWDSDM CCLTWDDDDW CCCCWWWWWW WWWWWWDDDW FFFFWGLDDD FMGWGGGGMC FGGWGGGCMC GGGWWWCCCC'},
+barracks:{set:'crossroads',l:['barracks','crossroads'],s:['castle'],m:'GGTTWWTTGG GGTTWGGCGG GFFTTTTCCG FFFLDTTCCC FFFFFDTLMC FFFDDMCCCC FFFMDDDCCC FFDDSDDCMC GGDDDWWDGG GGDWWWDDGG'},
+cityhall:{set:'crossroads',l:['cityhall','fort'],s:['castle'],m:'TTTTWWDDDD TTFFFGGDDD MMTFFLGMCD TTMMGGGCCM TTSFGMMCCC TTTFMMCCMC MMTFFFLCCC FFFMGGDWCM FFWGGGDDDD FGGGGGGDDD'},
+monastery:{set:'crossroads',l:['monastery','wagon'],s:['castle'],m:'MDDDMWMGGG DDDMWFFFGG DDDDWFFLGW MCDDWFFGWW MCCDDWFWWW MCCGGWWCCC CCCSGTTTCC CFGGGTTTCM FFFGTTTTLM FFTTTTMMMM'},
+temple:{set:'marshlands',l:['temple','temple'],s:['palace'],m:'WWWCCCGGGD WWTTCCGGDD WFSTTTCCMD DFMTTTCCGG DDFFTTLGGG DDDFFBBBGG DFFFBFBMBG WFFLBBBBWW WWWBBWBBWW WWWWWWWWWW'},
+refuge:{set:'marshlands',l:['refuge','refuge'],s:['palace'],m:'MMMDDMMMDD MLFWDDDDDD CTTFFWWWDD CTWFWFBWDM CCTBFFSBWF CTTBBGBWFF CMTBBGGWFF GTTTBWGFCC GGGTLBGMCC GGGBBGGGCC'},
+canoe:{set:'marshlands',l:['canoe','canoe'],s:['palace'],m:'DDDDFFFGGG DMFFWBFGTG DMLFFBBMTT DMDWWWBTTW WDDWMBWWWW WWWBBBTTTT MCGGBWBTLM MCGSBBBGGC MCCFFFWBGC MMCFFGGGCC'},
+fountain:{set:'marshlands',l:['fountain','fountain'],s:['palace'],m:'CCCCDDDDMM CCCDDDWDMM CTWCDDGGLM TTTSGDGMCM TBTFBGGMMC BTFFBGMCMC TTBFFMMCCM TBFFFFLGCG TTTBWFBBGG TTTBFFFFGG'},
+bazaar:{set:'harvest',l:['watermill','bazaar'],s:['silo'],m:'GGTMWWFFGG GMTTWFFGGG GTTTTWFFMG MTLTWFLFFG TTTCWWFDFD MCCWWWDDDD MCCHHHHHDM MCHHSHHHDD CCCHHHWWDD CMCWWWWDDD'},
+mountain:{set:'harvest',l:['station','cabin'],s:['silo','castle'],m:'TTTTTTFFFH TTTTTFFFHH MMTLFFFFHH GMMMMFFWHH GGGLWMFWWH GWCCWWWWHH CCCMMMDSHH MMMSMDDGHH DDDDCCDGGG DDCCCDDGGG'},
+cathedral:{set:'harvest',l:['watchtower','cathedral'],s:['silo'],m:'TTTFFFGGGG TTFFFMGWGG FFFFFFDDWD DDHSFMDDDD DWHHHMCLDM DWHMMMCCCC DDHHHTMCCC HHGHLTTCWC HHGGGWTTWC GGGWWWTTCC'},
+university:{set:'harvest',l:['university','palisade'],s:['silo'],m:'GGGGCCTTTH TGGCMCTHHH TTGMMCFMHH TTLMMCFFFH TTMMCCCFWW TDMMCLFWGW TDMDDHHWGG DDDHHHWSFG CDDDHHWFFG CCDDWWFFFG'}
+};
+const ISLE=[
+{name:'Rope Bridge side',l:['ropebridge'],s:['castle'],m:['.GGGG..','.SWGGTT','DWGGLTT','.DDDTT.','..DDT..']},
+{name:'Tree House side',l:['treehouse'],s:['castle'],m:['..GGFF.','.MGGLFF','DDGMMFF','..DDSDF','..DDD..']}];
+/* From the Queenie 3 rules sheet: scoring cards that treat the island differently */
+const ISLENOTE={Lords:'Lords ignores the island.',Farmers:'Farmers ignores the island.',Knights:'Knights can use a line on the island.',Discoverers:'Discoverers also counts the island’s 5 lines.'};
+const L={
+farm:['Farm','Build 1 settlement on grass.'],
+oasis:['Oasis','Build 1 settlement on desert.'],
+oracle:['Oracle','Build 1 settlement on the terrain of the card you played.'],
+tower:['Tower','Build 1 settlement on the edge of the map.'],
+tavern:['Tavern','Build 1 settlement at either end of a straight line of 3 or more of yours.'],
+paddock:['Paddock','Move a settlement exactly 2 hexes in a straight line, jumping anything between.'],
+barn:['Barn','Move a settlement to the terrain of the card you played.'],
+harbor:['Harbor','Move a settlement onto water.'],
+caravan:['Caravan','Slide a settlement in a straight line until something blocks it.'],
+garden:['Garden','Build 1 settlement on flowers.'],
+quarry:['Quarry','Place 1 or 2 stone walls on your card’s terrain, next to your settlements.'],
+village:['Village','Build 1 settlement next to at least 3 of yours.'],
+lighthouse:['Lighthouse','Place your ship on water, sail it up to 3 hexes, or take it back.'],
+lodge:['Forester’s Lodge','Build 1 settlement on forest.'],
+barracks:['Barracks','Place or take back a warrior. No one can build next to it.'],
+crossroads:['Crossroads','Draw a second terrain card and choose which to use next turn.'],
+cityhall:['City Hall','Once per game, build the seven-hex city hall next to your settlements.'],
+fort:['Fort','Reveal a terrain card and build 1 settlement on that terrain.'],
+monastery:['Monastery','Build 1 settlement on canyon.'],
+wagon:['Wagon','Place your wagon, drive it up to 3 hexes (mountains allowed), or take it back.'],
+temple:['Temple','Lift 1 of your settlements and build it again next turn. Two tiles: your first mandatory build can go anywhere on your terrain.'],
+refuge:['Refuge','Move a settlement 1 hex. Two tiles: also send one in a straight line to the next open hex.'],
+canoe:['Canoe','When an opponent takes a location’s last tile, build 1 on swamp or water. Two tiles: also do so on your turn.'],
+fountain:['Fountain','Build next to exactly 1 of yours and no opponents. Two tiles: that hex may be a mountain.'],
+bazaar:['Bazaar','Repeat another extra action you used this turn.'],
+watermill:['Water Mill','Build 1 settlement next to water.'],
+station:['Mountain Station','Build 1 settlement next to a mountain.'],
+cabin:['Scout Cabin','Place up to 2 scouts to extend your reach until the end of the turn.'],
+cathedral:['Cathedral','Save up number tiles, then cash them in to build that many settlements on your terrain.'],
+watchtower:['Watchtower','Build 1 settlement next to an opponent’s settlement.'],
+university:['University','Build 1 settlement next to a location, castle or other special hex.'],
+palisade:['Palisade','Move a settlement to another hex beside its own settlement area.'],
+ropebridge:['Rope Bridge','Move a settlement onto canyon.'],
+treehouse:['Tree House','Move a settlement onto forest.']};
+/* Scoring cards: set, rule, 1 if scored during play */
+const K={
+Citizens:['base','1 gold for every 2 settlements in your largest settlement area.'],
+Discoverers:['base','1 gold for each horizontal line with at least one of your settlements.'],
+Farmers:['base','3 gold for each settlement in the board section where you have the fewest.'],
+Fishermen:['base','1 gold for each settlement next to water.'],
+Hermits:['base','1 gold for each separate settlement area you have.'],
+Knights:['base','2 gold for each settlement on your fullest horizontal line.'],
+Lords:['base','In each board section, 12 gold for the most settlements and 6 for second most.'],
+Merchants:['base','4 gold for each location linked to another location by your settlements.'],
+Miners:['base','1 gold for each settlement next to a mountain.'],
+Workers:['base','1 gold for each settlement next to a location or castle.'],
+Ambassadors:['nomads','1 gold each time you build next to an opponent’s settlement.',1],
+Families:['nomads','2 gold when your 3 mandatory settlements are built in a straight line.',1],
+Shepherds:['nomads','2 gold for each settlement built with no empty hex of the same terrain beside it.',1],
+Captains:['marshlands','1 gold for each settlement next to at least 3 of your others.'],
+Geologists:['marshlands','2 gold for each mountain linked to another mountain by your settlements.'],
+Messengers:['marshlands','2 gold per hex on the path between your two connected settlements farthest apart.'],
+Noblewomen:['marshlands','Every location, castle and palace pays 5 gold to whoever has the most settlements beside it.'],
+Scouts:['marshlands','1 gold for each settlement next to, but not on, the terrain removed at setup.'],
+Vassals:['marshlands','1 gold for each settlement along an inner edge between board sections.'],
+Chainers:['harvest','1 gold for each settlement next to exactly 2 of your others.'],
+Homesteaders:['harvest','1 gold for each settlement in the board section where you have the most.'],
+Mayors:['harvest','4 gold for each horizontal line you claim first with 4 settlements in a row.'],
+Rangers:['harvest','2 gold for each horizontal line with exactly one of your settlements.'],
+Rovers:['harvest','Each turn, 1 gold per different board section you build in, up to 4.',1],
+Travellers:['harvest','1 gold for each settlement on the edge of the map.']};
+const TASK={
+'Home Country':'5 gold for filling every hex of one terrain area.',
+Fortress:'6 gold for one settlement surrounded by 6 of your own.',
+Road:'7 gold for 7 or more settlements in a diagonal line.',
+'Place of Refuge':'8 gold for surrounding a location hex.',
+Advance:'9 gold for 7 or more settlements along one edge of the map.',
+'Compass Points':'10 gold for a settlement on all 4 edges of the map.'};
+const NOMAD=['Donation: Canyon','Donation: Desert','Donation: Flowers','Donation: Grass','Donation: Forest','Donation: Water','Donation: Mountain','Resettlement','Resettlement','Outpost','Outpost','Sword','Sword','Treasure','Treasure'];
+/* Emperor's Choice (Queenie 4 rules booklet) */
+const DECREE={
+Capitol:'Play this game with the Capitol.',Caves:'Play this game with the Caves.',Island:'Play this game with the Island.',
+Volcano:'Agree together which mountain it stands on; the marked hex is only a suggestion. No one can use that hex. Before final scoring, each player removes a third (rounded up) of their settlements on its board section.',
+Ferry:'Agree together which water hex it stands on; the marked hex is only a suggestion. No one can use that hex. Each turn you may move a settlement beside that body of water to any empty hex beside it.',
+'Spy Network':'Each turn you may use one location tile of the player to your right, even if they already used it.',
+Plateaus:'Right after you build a settlement, you may move it onto an empty mountain next to it.',
+'Native Soil':'Each turn you may use the native soil card instead of your own terrain card, which you still discard.'};
+
+/* ---------- Hex helpers (rows with odd numbers sit half a hex to the right) ---------- */
+const turned=(m,rot)=>rot?m.split(' ').reverse().map(r=>[...r].reverse().join('')):m.split(' ');
+const grid=boards=>{const g=[];boards.forEach((b,q)=>{const d=B[b.id],rows=turned(d.m,b.rot);
+  const s=b.rot?[...d.s].reverse():[...d.s],l=b.rot?[...d.l].reverse():[...d.l];
+  rows.forEach((row,r)=>[...row].forEach((t,c)=>g.push({q,t,r:r+(q>1?10:0),c:c+(q%2?10:0),k:t==='S'?s.shift():t==='L'?l.shift():''})))});return g};
+const key=h=>h.r+'-'+h.c;
+const cube=h=>{const x=h.c-(h.r-(h.r&1))/2;return[x,h.r,-x-h.r]};
+const far=(a,b)=>{const p=cube(a),q=cube(b);return Math.max(...p.map((v,i)=>Math.abs(v-q[i])))};
+const caveSpots=(g,q)=>{const sp=g.filter(h=>h.k);return g.filter(h=>h.q===q&&h.t==='M'&&sp.every(s=>far(s,h)>2)).map(key)};
+const ferrySpots=g=>{const w=new Set(g.filter(h=>h.t==='W')),all=[];
+  while(w.size){const body=[],go=[[...w][0]];w.delete(go[0]);while(go.length){const h=go.pop();body.push(h);for(const o of w)if(far(o,h)===1){w.delete(o);go.push(o)}}all.push(body)}
+  const top=Math.max(...all.map(b=>b.length));
+  return all.filter(b=>b.length===top).map(b=>key(b.map(h=>[Math.max(...b.map(o=>far(o,h))),h]).sort((x,y)=>x[0]-y[0])[0][1]))};
+
+/* ---------- Drawing a setup ---------- */
+const itemsOf=set=>({b:Object.keys(B).filter(i=>B[i].set===set),k:Object.keys(K).filter(i=>K[i][0]===set)});
+const fresh=()=>({off:[...Object.keys(B),...Object.keys(K)].filter(i=>(B[i]?.set||K[i][0])!=='base'),
+  minis:{},v:2,mode:{capitol:'rule',caves:'always',island:'always'},spread:false,players:4});
+let cfg=fresh(),cur=null,past=[],msg='';
+const pool=o=>Object.keys(o).filter(i=>!cfg.off.includes(i));
+const short=()=>{const kb=cur?cur.boards.filter(b=>b.keep).map(b=>b.id):[],kk=cur?cur.cards.filter(b=>b.keep).map(b=>b.id):[];
+  const b=new Set([...pool(B),...kb]).size,k=new Set([...pool(K),...kk]).size,out=[];
+  if(b<4)out.push(`${4-b} more board${b===3?'':'s'}`);if(k<3)out.push(`${3-k} more scoring card${k===2?'':'s'}`);
+  return out.length?`Switch on ${out.join(' and ')} to deal a setup.`:''};
+const useCfg=()=>JSON.stringify([[...cfg.off].sort(),cfg.spread]);
+const MKEYS=Object.keys(MINIS);
+
+/* Fills in everything that follows from the boards and cards, keeping earlier draws that still fit. */
+function settle(s){
+  const {minis,mode}=s.use=copyOf({minis:cfg.minis,mode:cfg.mode,players:cfg.players}),ids=s.boards.map(b=>b.id),has=(...a)=>a.some(i=>ids.includes(i)),g=grid(s.boards);
+  const need=ids.filter(i=>B[i].set==='crossroads').length;
+  let t=(s.tasks||[]);t=[...t.filter(x=>x.keep),...t.filter(x=>!x.keep)].slice(0,need);
+  for(const id of mix(Object.keys(TASK)))if(t.length<need&&!t.some(x=>x.id===id))t.push({id});
+  s.tasks=t;
+  const spots=g.filter(h=>h.k==='nomad'),bag=mix(NOMAD),old=s.nomads||{};s.nomads={};
+  const nk=h=>ids[h.q]+'/'+g.filter(o=>o.q===h.q&&o.k==='nomad').indexOf(h);
+  for(const h of spots)if(old[nk(h)]){s.nomads[nk(h)]=old[nk(h)];bag.splice(bag.indexOf(old[nk(h)]),1)}
+  for(const h of spots)s.nomads[nk(h)]??=bag.pop();
+  if(minis.emperor){
+    /* The set needs Queenies 1-3, so their cards count even when that mini is off. Skip one that would change nothing. */
+    const idle={Capitol:minis.capitol||!has('oracle','harbor'),Caves:minis.caves&&(mode.caves==='always'||has('tavern')),Island:minis.island&&(mode.island==='always'||has('harbor','lighthouse'))};
+    const can=Object.keys(DECREE).filter(d=>!idle[d]);s.decree=keep(can,s.decree)}else s.decree=null;
+  const d=s.decree,castles=g.filter(h=>h.k==='castle');
+  s.capitol=[];const was=s.capWas||[];
+  if(minis.capitol||d==='Capitol'){
+    const on=ids.map((id,q)=>['oracle','harbor'].includes(id)?castles.filter(h=>h.q===q).map(key):[]).filter(a=>a.length);
+    const pick=a=>a.find(x=>was.includes(x))||one(a);
+    if(on.length)s.capitol=on.slice(0,2).map(pick);
+    else if(minis.capitol&&mode.capitol==='always'&&castles.length)s.capitol=[pick(castles.map(key))];
+  }
+  s.capWas=s.capitol;
+  const cavesOn=d==='Caves'||(minis.caves&&(mode.caves==='always'||has('tavern'))),cw=s.caves||[];
+  s.caves=cavesOn?[0,1,2,3].map(q=>keep(caveSpots(g,q),cw[q])):null;
+  s.island=d==='Island'||(minis.island&&(mode.island==='always'||has('harbor','lighthouse')))?(s.island??rnd(2)):null;
+  s.volcano=d==='Volcano'?keep(g.filter(h=>h.t==='M').map(key).filter(k=>!s.caves?.includes(k)),s.volcano):null;
+  s.ferry=d==='Ferry'?keep(ferrySpots(g),s.ferry):null;
+  const T=Object.keys(TERRAIN);
+  s.scouts=s.cards.some(c=>c.id==='Scouts')?keep(T,s.scouts):null;
+  s.soil=d==='Native Soil'?keep(T.filter(x=>x!==s.scouts),s.soil):null;
+  s.first=s.first&&s.first<=s.use.players?s.first:1+rnd(s.use.players);
+  return s}
+function deal(){
+  const kb=[0,1,2,3].map(i=>cur?.boards[i]?.keep?cur.boards[i]:null),got=kb.filter(Boolean).map(b=>b.id);
+  let left=mix(pool(B).filter(i=>!got.includes(i)));const news=[],n=4-got.length;
+  if(cfg.spread)for(const set of mix(Object.keys(SETS)))if(news.length<n&&![...got,...news].some(i=>B[i].set===set)){const i=left.find(i=>B[i].set===set);if(i)news.push(i)}
+  for(const i of left)if(news.length<n&&!news.includes(i))news.push(i);
+  const q=mix(news),boards=kb.map(b=>b||{id:q.pop(),rot:rnd(2)});
+  const kk=[0,1,2].map(i=>cur?.cards[i]?.keep?cur.cards[i]:null),ck=mix(pool(K).filter(i=>!kk.some(c=>c?.id===i)));
+  return settle({sig:useCfg(),
+    boards,cards:kk.map(c=>c||{id:ck.pop()}),tasks:(cur?.tasks||[]).filter(t=>t.keep)})}
+const push=s=>{if(cur)past=[...past,cur].slice(-30);cur=s};
+const copyOf=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- Hex map ---------- */
+const W=17.32,HX=(x,y,s=10.15)=>{const w=s*.866;return`M${(x).toFixed(1)} ${(y-s).toFixed(1)}l${w.toFixed(2)} ${s/2}v${s}l${-w.toFixed(2)} ${s/2}l${-w.toFixed(2)} ${-s/2}v${-s}z`};
+const FILL={C:'#bb6a38',D:'#f3d568',F:'#ea9cc0',G:'#93c953',T:'#2f7a45',W:'#4b9fdc',M:'#a3a1ad',B:'#5f7d78',H:'#e8a02c',S:'#f4ead8',L:'#f4ead8'};
+const MARK={C:['#8f4a22',0,'M-6 -3h5l2 2h5M-5 3h4l2 2h4'],D:['#d2aa35',0,'M-5 1q3 -5 6 0M0 4q3 -4 5 0'],F:['#fff',1,'M-4 -2a1.5 1.5 0 1 0 .1 0zM3 -4a1.5 1.5 0 1 0 .1 0zM1 3a1.5 1.5 0 1 0 .1 0z'],
+G:['#6aa335',0,'M-4 0l-1 -3M-4 0l1 -3M3 4l-1 -3M3 4l1 -3M3 -3l0 -3'],T:['#174f29',1,'M-3 -6l3.4 7h-6.8zM3 -2l3.4 7h-6.8z'],W:['#8fcbf5',0,'M-6 -2q2 -2.5 4 0t4 0M-2 4q2 -2.5 4 0t4 0'],
+M:['#5f5d6d',1,'M-2 -6l5.500 9h-11zM4 -1l3 5.500h-6z'],B:['#2f4b46',0,'M-4 3v-6M-2 3v-4M3 5v-7M5 5v-4M-6 4h6'],H:['#b06d10',0,'M-7 0l5 -6M-6 5l9 -10M-1 6l7 -8']};
+const GLY={start:'M-5 5v-6l5 -5l5 5v6z',castle:'M-5 5v-9h2.500v2h1.500v-2h2v2h1.500v-2h2.500v9h-3.500v-3h-3v3z',palace:'M-5.500 4l-1 -8l3.500 3.500l3 -5l3 5l3.500 -3.500l-1 8z',silo:'M-3.500 5v-7a3.500 3.500 0 0 1 7 0v7z',
+capitol:'M-6 5v-2h1.500v-4h-1a5.500 5.500 0 0 1 4.700 -4.500v-1.500h1.600v1.500a5.500 5.500 0 0 1 4.700 4.500h-1v4h1.500v2z',cave:'M-5 5v-4a5 5 0 0 1 10 0v4z',volcano:'M-7 5l4.500 -8h5l4.500 8zM-1.500 -4.500l1.500 -3l1.500 3z',ferry:'M-6 1h12l-2 4h-8zM-.500 0v-7l5 6z'};
+const at=(p,x,y,f,o='')=>`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${p}" fill="${f}" ${o}/>`;
+const letter=(s,x,y,f='#5d0a1e')=>`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-size="11.500" font-weight="800" fill="${f}" font-family="Alegreya Sans,sans-serif">${s}</text>`;
+function special(h,x,y,num,s){
+  const cap=s?.capitol.includes(key(h)),k=cap?'capitol':h.k,loc=h.t==='L';
+  const name=loc?L[k][0]:{castle:'Castle',palace:'Palace',silo:'Silo',nomad:'Nomad hex '+num,capitol:'Capitol'}[k];
+  return`<g><title>${name}</title><path d="${HX(x,y,8.700)}" fill="${cap?'#8a1530':loc?'#fff6df':'#e9e9f1'}" stroke="${loc?'#d99400':cap?'#f6c445':'#7b7b8e'}" stroke-width="2.200"/>`+
+    (loc?letter(L[k][0][0],x,y):k==='nomad'?letter(num,x,y,'#23233a'):at(GLY[k],x,y,cap?'#f6c445':'#3b3b52'))+'</g>'}
+function hexes(list,pos,s,nums){const by={},mk={};let sp='';
+  for(const h of list){const[x,y]=pos(h);(by[h.t]??=[]).push(HX(x,y));
+    if(h.k)sp+=special(h,x,y,nums?.get(key(h)),s);
+    else if(MARK[h.t])(mk[h.t]??=[]).push(MARK[h.t][2].replace(/M(-?[\d.]+) (-?[\d.]+)/g,(_,a,b)=>`M${(x+ +a).toFixed(1)} ${(y+ +b).toFixed(1)}`));
+    const kk=key(h);if(s?.caves?.includes(kk))sp+=`<g><title>Cave</title><path d="${HX(x,y,8.700)}" fill="#fff" stroke="#23233a" stroke-width="2.200"/>${at(GLY.cave,x,y,'#23233a')}</g>`;
+    if(s?.volcano===kk)sp+=`<g><title>Suggested volcano hex</title><path d="${HX(x,y,8.700)}" fill="#fff" stroke="#c2132f" stroke-width="2.200"/>${at(GLY.volcano,x,y,'#c2132f')}</g>`;
+    if(s?.ferry===kk)sp+=`<g><title>Suggested ferry hex</title><path d="${HX(x,y,8.700)}" fill="#fff" stroke="#0f4f86" stroke-width="2.200"/>${at(GLY.ferry,x,y,'#0f4f86')}</g>`}
+  return Object.keys(by).map(t=>`<path d="${by[t].join('')}" fill="${FILL[t]}" stroke="#0002" stroke-width=".7"/>`).join('')+
+    Object.keys(mk).map(t=>{const[c,f]=MARK[t];return`<path d="${mk[t].join('')}" ${f?`fill="${c}"`:`fill="none" stroke="${c}" stroke-width="1.300" stroke-linecap="round"`}/>`}).join('')+sp}
+const GAP=5,pos=h=>[W*(h.c+.5+(h.r&1)/2)+(h.c>9?GAP:0)+1,h.r*15+11+(h.r>9?GAP:0)];
+const nomadList=s=>{const g=grid(s.boards),out=[];s.boards.forEach((b,q)=>g.filter(h=>h.q===q&&h.k==='nomad').forEach((h,i)=>out.push({k:key(h),b:b.id,tile:s.nomads[b.id+'/'+i]})));return out};
+const icon=(k,loc)=>`<svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="${HX(0,0,9.500)}" fill="${loc?'#fff6df':'#8a1530'}" stroke="${loc?'#d99400':'#8a1530'}" stroke-width="2"/>${loc?letter(k,0,0):GLY[k]?at(GLY[k],0,0,'#fff'):letter(k,0,0,'#fff')}</svg>`;
+const isle=i=>{const d=ISLE[i],l=[...d.l],s=[...d.s],list=[];d.m.forEach((row,r)=>[...row].forEach((t,c)=>t!=='.'&&list.push({t,r:r+1,c,k:t==='L'?l.shift():t==='S'?s.shift():''})));
+  return`<svg class="isl" viewBox="-6 4 142 104" role="img" aria-label="Island, ${d.name}">${`<path d="${list.map(h=>HX(...pos(h),15)).join('')}" fill="#4b9fdc"/>`}${hexes(list,pos)}</svg>`};
+
+/* ---------- Page ---------- */
+const bname=b=>{const n=[...new Set(B[b].l)].map(i=>L[i][0]);return n.join(' / ')};
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+const tools=(kind,i,o,name)=>`<div class="tools"><button id="${kind}k${i}" data-do="keep" data-k="${kind}" data-i="${i}" aria-pressed="${!!o.keep}" aria-label="Keep ${name}">Keep</button><button id="${kind}s${i}" data-do="swap" data-k="${kind}" data-i="${i}" aria-label="Swap ${name}" ${o.keep?'disabled':''}>Swap</button></div>`;
+const tcard=x=>x==='F'?'flower':TERRAIN[x].toLowerCase();
+function steps(s){
+  const out=[],ids=s.boards.map(b=>b.id),where=k=>{const[r,c]=k.split('-').map(Number);return bname(ids[(r>9?2:0)+(c>9?1:0)])},u=s.use;
+  const n=u.players,f=s.first,who=f===1?'you':n===2?'the other player':f===n?'the player to your right':f===2?'the player to your left':f===3?'the player two seats to your left':'the player two seats to your right';
+  out.push(['start','Start player: '+who,'“You” is whoever pressed New setup. Picked at random from '+n+' players.']);
+  if(s.scouts)out.push(['S','Scouts: remove '+TERRAIN[s.scouts],'Take every '+tcard(s.scouts)+' card out of the terrain deck, swamp ones included.']);
+  if(ids.some(i=>B[i].set==='marshlands'))out.push(['B','Add the swamp terrain cards','Shuffle the 5 two-terrain cards into the deck. The palace pays 5 gold for the most settlements beside it.']);
+  nomadList(s).forEach((n,i)=>out.push([i+1,n.tile,'Nomad tile for hex '+(i+1)+' on the '+bname(n.b)+' board.']));
+  if(ids.some(i=>B[i].set==='harvest'))out.push(['silo','Farmland and silos are in play','Once a turn, build on farmland beside your settlements. Before scoring, each silo you touch lets you build or move up to 3.']);
+  if(s.decree)out.push(['E','Emperor’s Choice: '+s.decree,(s.soil?'Put one '+tcard(s.soil)+' card face up beside the deck as native soil and take the rest of them out. ':'')+DECREE[s.decree]+(s.volcano&&ids.includes('cityhall')?' It can’t remove a City Hall.':'')+(s.decree==='Spy Network'&&ids.some(i=>['nomads','marshlands'].includes(B[i].set))?' Nomad and bonus tiles don’t count.':'')]);
+  if(u.minis.capitol||s.decree==='Capitol')out.push(['capitol',s.capitol.length?`Capitol on ${list(s.capitol.map(where))}`:'No capitol this game',s.capitol.length?'Cover the marked castle. It pays 1 gold per settlement within 2 hexes, instead of the castle’s 3.':u.mode.capitol==='always'?'None of these boards has a castle.':'It joins only when Oracle or Harbor is dealt.']);
+  if(u.minis.caves||s.decree==='Caves'){const no=s.caves?ids.filter((_,q)=>!s.caves[q]).map(bname):[];
+    out.push(['cave',!s.caves?'No caves this game':no.length===4?'No room for caves':`${4-no.length} cave${no.length===3?'':'s'} on the marked mountains`,!s.caves?'You chose to use them only when Tavern is dealt.':'Once a turn, move a settlement beside a cave to any open hex beside a cave.'+(no.length?` ${list(no)} has no mountain for one, so it goes without.`:'')])}
+  if(u.minis.island||s.decree==='Island')out.push(['I',s.island===null?'No island this game':'Island, '+ISLE[s.island].name,s.island===null?'You chose to use it only when Harbor or Lighthouse is dealt.':'Lay it beside the map with this side up. You can reach it when no hex next to your settlements fits your build or move.'+s.cards.map(c=>ISLENOTE[c.id]?' '+ISLENOTE[c.id]:'').join(''),s.island===null?'':isle(s.island)]);
+  return out}
+function tileList(s){const n={};s.boards.forEach(b=>B[b.id].l.forEach(l=>n[l]=(n[l]||0)+2));if(s.island!==null)n[ISLE[s.island].l[0]]=2;return Object.entries(n)}
+function asText(s){const p=['Top left','Top right','Bottom left','Bottom right'];
+  return['Kingdom Builder setup','','Boards',...s.boards.map((b,i)=>`- ${p[i]}: ${bname(b.id)} (${SETS[B[b.id].set]})`),'','Scoring cards',...s.cards.map(c=>`- ${c.id}: ${K[c.id][1]}`),
+  ...(s.tasks.length?['','Task cards',...s.tasks.map(t=>`- ${t.id}: ${TASK[t.id]}`)]:[]),'','Pieces',...steps(s).map(x=>`- ${x[1]}. ${x[2]}`),'','Location tiles',...tileList(s).map(([l,n])=>`- ${n} × ${L[l][0]}`)].join('\n')}
+function draw(anim){
+  const f=document.activeElement?.id,bad=short(),s=cur;
+  $('sets').innerHTML=Object.keys(SETS).map(i=>{const o=itemsOf(i),all=[...o.b,...o.k],on=all.filter(x=>!cfg.off.includes(x)).length;
+    return`<button class="chip" id="set-${i}" data-do="set" data-i="${i}" aria-pressed="${on===all.length?true:on?'mixed':false}"><i></i>${SETS[i]}</button>`}).join('');
+  $('minis').innerHTML=MKEYS.map(i=>`<button class="chip" id="mini-${i}" data-do="mini" data-i="${i}" aria-pressed="${!!cfg.minis[i]}"><i></i>${MINIS[i]}</button>`).join('');
+  $('shuffle').disabled=!!bad;$('undo').disabled=!past.length;
+  const stale=s&&s.sig!==useCfg();
+  $('note').textContent=bad||msg||(stale?'Your choices changed. Press New setup to use them.':'Keep what you like, then press New setup to redeal the rest.');
+  $('note').className='note'+(bad||(stale&&!msg)?' warn':'');
+  $('players').value=cfg.players;$('spread').checked=cfg.spread;
+  for(const m in cfg.mode)$('m-'+m).value=cfg.mode[m];
+  $('pnote').textContent=cfg.players===5?'The fifth player’s pieces come with Nomads.':'';
+  $('picks').innerHTML=Object.keys(SETS).map(i=>{const o=itemsOf(i),row=(a,nm)=>`<div class="pick">${a.map(x=>`<button id="p-${x}" data-do="item" data-i="${x}" aria-pressed="${!cfg.off.includes(x)}">${nm(x)}</button>`).join('')}</div>`;
+    return`<fieldset><legend>${SETS[i]}</legend><p class="sub">Boards</p>${row(o.b,bname)}${o.k.length?`<p class="sub">Scoring cards</p>${row(o.k,x=>x)}`:'<p class="sub">One of the 6 task cards is dealt for each Crossroads board in play.</p>'}</fieldset>`}).join('');
+  if(s){
+    const caps=[0,1,2,3].map(i=>{const b=s.boards[i];return`<div class="cap"><div><b>${bname(b.id)}</b><span>${SETS[B[b.id].set]}</span></div>${tools('b',i,b,bname(b.id)+' board')}</div>`});
+    $('capsA').innerHTML=caps[0]+caps[1];$('capsB').innerHTML=caps[2]+caps[3];
+    const g=grid(s.boards),nums=new Map(nomadList(s).map((n,i)=>[n.k,i+1])),m=$('map');
+    m.setAttribute('viewBox',`0 0 ${(W*20.5+GAP+2).toFixed(1)} ${19*15+22+GAP}`);
+    m.setAttribute('aria-label','Map of the four boards: '+s.boards.map(b=>bname(b.id)).join(', '));
+    m.innerHTML=[0,1,2,3].map(q=>`<g class="q" style="animation-delay:${q*70}ms">${hexes(g.filter(h=>h.q===q),pos,s,nums)}</g>`).join('');
+    m.classList.remove('deal');if(anim){void m.getBoundingClientRect();m.classList.add('deal')}
+    $('cards').innerHTML=`<h2>Score for these</h2>`+s.cards.map((c,i)=>`<article class="cardx"><div class="row"><h3>${c.id}</h3>${tools('c',i,c,c.id)}</div><p>${K[c.id][1]}</p><span class="from">${SETS[K[c.id][0]]} ${K[c.id][2]?'<span class="now">Scores during play</span>':''}</span></article>`).join('')+
+      (s.tasks.length?`<h2>Tasks</h2>`+s.tasks.map((c,i)=>`<article class="cardx"><div class="row"><h3>${c.id}</h3>${tools('t',i,c,c.id)}</div><p>${TASK[c.id]}</p></article>`).join(''):'');
+    $('steps').innerHTML=steps(s).map(x=>`<li>${icon(x[0])}<div><b>${x[1]}</b><p>${x[2]}</p>${x[3]||''}</div></li>`).join('');
+    $('tiles').innerHTML=tileList(s).map(([l,n])=>`<li>${icon(L[l][0][0],1)}<div><b>${L[l][0]}</b><p>${L[l][1]}</p></div><em>${n} tiles</em></li>`).join('');
+  }
+  if(f&&$(f)&&document.activeElement?.id!==f)$(f).focus({preventScroll:true});
+  try{localStorage.setItem('kb-setup-1',JSON.stringify({cfg,cur}))}catch{}
+}
+/* Minis and player count change the current setup in place; boards and cards wait for a new deal. */
+const refit=()=>{if(cur)cur=settle(copyOf(cur))};
+const DO={
+  shuffle(){if(short())return;push(deal());draw(1);return 1},
+  undo(){if(past.length){cur=past.pop();refit()}},
+  set({i}){const o=itemsOf(i),all=[...o.b,...o.k],full=all.every(x=>!cfg.off.includes(x));cfg.off=cfg.off.filter(x=>!all.includes(x));if(full)cfg.off.push(...all)},
+  mini({i}){cfg.minis[i]=!cfg.minis[i];refit()},
+  item({i}){cfg.off=cfg.off.includes(i)?cfg.off.filter(x=>x!==i):[...cfg.off,i]},
+  keep({k,i}){const s=copyOf(cur),o=s[{b:'boards',c:'cards',t:'tasks'}[k]][i];o.keep=!o.keep;cur=s},
+  swap({k,i}){const a={b:'boards',c:'cards',t:'tasks'}[k],from=k==='t'?Object.keys(TASK):pool(k==='b'?B:K),left=from.filter(x=>!cur[a].some(o=>o.id===x));
+    if(!left.length){msg=k==='b'?'No other boards are switched on.':'No other scoring cards are switched on.';return}
+    const s=copyOf(cur);s[a][i]=k==='b'?{id:one(left),rot:rnd(2)}:{id:one(left)};push(settle(s))},
+  copy(){const t=asText(cur),fail=()=>{$('text').hidden=false;$('text').value=t;$('text').select();msg='Copying was blocked, so here is the text to select.';draw()};
+    try{navigator.clipboard.writeText(t).then(()=>{msg='Setup copied.';draw()},fail)}catch{fail()}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;msg='';$('text').hidden=true;if(!DO[b.dataset.do](b.dataset))draw()});
+document.addEventListener('change',e=>{const i=e.target.id;msg='';
+  if(i==='players'){cfg.players=+e.target.value;if(cur)cur.first=0;refit()}else if(i==='spread')cfg.spread=e.target.checked;else if(i.startsWith('m-')){cfg.mode[i.slice(2)]=e.target.value;refit()}else return;draw()});
+function start(d){
+  let o=d?.cfg?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('kb-setup-1'))}catch{}
+  try{if(o?.cfg){cfg={...fresh(),...o.cfg};cur=o.cur;past=o.past||[];
+    /* Saves from before v2 had Caves and Island limited to certain boards by mistake. */
+    if(o.cfg.v!==2){cfg.v=2;cfg.mode={...cfg.mode,caves:'always',island:'always'};refit()}}if(!cur)cur=deal();draw()}
+  catch{cfg=fresh();cur=null;past=[];cur=deal();draw()}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({cfg,cur,past}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>
