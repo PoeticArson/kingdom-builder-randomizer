@@ -117,12 +117,9 @@ footer{background:var(--deep);color:var(--soft);font-size:15px}
 </div></section>
 
 <section class="band tune low" id="fine"><div class="in">
-  <h2>Fine-tune the box</h2>
+  <h2>Players, boards and cards</h2>
   <div class="opts">
     <label for="players">Players<select id="players"><option>2<option>3<option>4<option>5</select><small id="pnote"></small></label>
-    <label for="m-capitol">Capitol appears<select id="m-capitol"><option value="rule">With Oracle or Harbor (rulebook)<option value="always">On any castle (variant)</select></label>
-    <label for="m-caves">Caves appear<select id="m-caves"><option value="always">Every game<option value="rule">Only with Tavern (fan variant)</select></label>
-    <label for="m-island">Island appears<select id="m-island"><option value="always">Every game<option value="rule">Only with Harbor or Lighthouse (fan variant)</select></label>
     <label class="chk" for="spread"><input type="checkbox" id="spread"><span>Use every chosen set</span><small>Deals at least one board from each set you switched on, up to four.</small></label>
   </div>
   <div id="picks"></div>
@@ -269,7 +266,7 @@ const ferrySpots=g=>{const w=new Set(g.filter(h=>h.t==='W')),all=[];
 /* ---------- Drawing a setup ---------- */
 const itemsOf=set=>({b:Object.keys(B).filter(i=>B[i].set===set),k:Object.keys(K).filter(i=>K[i][0]===set)});
 const fresh=()=>({off:[...Object.keys(B),...Object.keys(K)].filter(i=>(B[i]?.set||K[i][0])!=='base'),
-  minis:{},v:2,mode:{capitol:'rule',caves:'always',island:'always'},spread:false,players:4});
+  minis:{},v:3,spread:false,players:4});
 let cfg=fresh(),cur=null,past=[],msg='';
 const pool=o=>Object.keys(o).filter(i=>!cfg.off.includes(i));
 const short=()=>{const kb=cur?cur.boards.filter(b=>b.keep).map(b=>b.id):[],kk=cur?cur.cards.filter(b=>b.keep).map(b=>b.id):[];
@@ -281,7 +278,7 @@ const MKEYS=Object.keys(MINIS);
 
 /* Fills in everything that follows from the boards and cards, keeping earlier draws that still fit. */
 function settle(s){
-  const {minis,mode}=s.use=copyOf({minis:cfg.minis,mode:cfg.mode,players:cfg.players}),ids=s.boards.map(b=>b.id),has=(...a)=>a.some(i=>ids.includes(i)),g=grid(s.boards);
+  const {minis}=s.use=copyOf({minis:cfg.minis,players:cfg.players}),ids=s.boards.map(b=>b.id),has=(...a)=>a.some(i=>ids.includes(i)),g=grid(s.boards);
   const need=ids.filter(i=>B[i].set==='crossroads').length;
   let t=(s.tasks||[]);t=[...t.filter(x=>x.keep),...t.filter(x=>!x.keep)].slice(0,need);
   for(const id of mix(Object.keys(TASK)))if(t.length<need&&!t.some(x=>x.id===id))t.push({id});
@@ -292,20 +289,19 @@ function settle(s){
   for(const h of spots)s.nomads[nk(h)]??=bag.pop();
   if(minis.emperor){
     /* The set needs Queenies 1-3, so their cards count even when that mini is off. Skip one that would change nothing. */
-    const idle={Capitol:minis.capitol||!has('oracle','harbor'),Caves:minis.caves&&(mode.caves==='always'||has('tavern')),Island:minis.island&&(mode.island==='always'||has('harbor','lighthouse'))};
+    const idle={Capitol:minis.capitol||!has('oracle','harbor'),Caves:minis.caves,Island:minis.island};
     const can=Object.keys(DECREE).filter(d=>!idle[d]);s.decree=keep(can,s.decree)}else s.decree=null;
   const d=s.decree,castles=g.filter(h=>h.k==='castle');
   s.capitol=[];const was=s.capWas||[];
   if(minis.capitol||d==='Capitol'){
     const on=ids.map((id,q)=>['oracle','harbor'].includes(id)?castles.filter(h=>h.q===q).map(key):[]).filter(a=>a.length);
     const pick=a=>a.find(x=>was.includes(x))||one(a);
-    if(on.length)s.capitol=on.slice(0,2).map(pick);
-    else if(minis.capitol&&mode.capitol==='always'&&castles.length)s.capitol=[pick(castles.map(key))];
+    s.capitol=on.slice(0,2).map(pick);
   }
   s.capWas=s.capitol;
-  const cavesOn=d==='Caves'||(minis.caves&&(mode.caves==='always'||has('tavern'))),cw=s.caves||[];
+  const cavesOn=d==='Caves'||minis.caves,cw=s.caves||[];
   s.caves=cavesOn?[0,1,2,3].map(q=>keep(caveSpots(g,q),cw[q])):null;
-  s.island=d==='Island'||(minis.island&&(mode.island==='always'||has('harbor','lighthouse')))?(s.island??rnd(2)):null;
+  s.island=d==='Island'||minis.island?(s.island??rnd(2)):null;
   s.volcano=d==='Volcano'?keep(g.filter(h=>h.t==='M').map(key).filter(k=>!s.caves?.includes(k)),s.volcano):null;
   s.ferry=d==='Ferry'?keep(ferrySpots(g),s.ferry):null;
   const T=Object.keys(TERRAIN);
@@ -369,10 +365,10 @@ function steps(s){
   nomadList(s).forEach((n,i)=>out.push([i+1,n.tile,'Nomad tile for hex '+(i+1)+' on the '+bname(n.b)+' board.']));
   if(ids.some(i=>B[i].set==='harvest'))out.push(['silo','Farmland and silos are in play','Once a turn, build on farmland beside your settlements. Before scoring, each silo you touch lets you build or move up to 3.']);
   if(s.decree)out.push(['E','Emperor’s Choice: '+s.decree,(s.soil?'Put one '+tcard(s.soil)+' card face up beside the deck as native soil and take the rest of them out. ':'')+DECREE[s.decree]+(s.volcano&&ids.includes('cityhall')?' It can’t remove a City Hall.':'')+(s.decree==='Spy Network'&&ids.some(i=>['nomads','marshlands'].includes(B[i].set))?' Nomad and bonus tiles don’t count.':'')]);
-  if(u.minis.capitol||s.decree==='Capitol')out.push(['capitol',s.capitol.length?`Capitol on ${list(s.capitol.map(where))}`:'No capitol this game',s.capitol.length?'Cover the marked castle. It pays 1 gold per settlement within 2 hexes, instead of the castle’s 3.':u.mode.capitol==='always'?'None of these boards has a castle.':'It joins only when Oracle or Harbor is dealt.']);
-  if(u.minis.caves||s.decree==='Caves'){const no=s.caves?ids.filter((_,q)=>!s.caves[q]).map(bname):[];
-    out.push(['cave',!s.caves?'No caves this game':no.length===4?'No room for caves':`${4-no.length} cave${no.length===3?'':'s'} on the marked mountains`,!s.caves?'You chose to use them only when Tavern is dealt.':'Once a turn, move a settlement beside a cave to any open hex beside a cave.'+(no.length?` ${list(no)} has no mountain for one, so it goes without.`:'')])}
-  if(u.minis.island||s.decree==='Island')out.push(['I',s.island===null?'No island this game':'Island, '+ISLE[s.island].name,s.island===null?'You chose to use it only when Harbor or Lighthouse is dealt.':'Lay it beside the map with this side up. You can reach it when no hex next to your settlements fits your build or move.'+s.cards.map(c=>ISLENOTE[c.id]?' '+ISLENOTE[c.id]:'').join(''),s.island===null?'':isle(s.island)]);
+  if(u.minis.capitol||s.decree==='Capitol')out.push(['capitol',s.capitol.length?`Capitol on ${list(s.capitol.map(where))}`:'No capitol this game',s.capitol.length?'Cover the marked castle. It pays 1 gold per settlement within 2 hexes, instead of the castle’s 3.':'It joins only when Oracle or Harbor is dealt.']);
+  if(s.caves){const no=ids.filter((_,q)=>!s.caves[q]).map(bname);
+    out.push(['cave',no.length===4?'No room for caves':`${4-no.length} cave${no.length===3?'':'s'} on the marked mountains`,'Once a turn, move a settlement beside a cave to any open hex beside a cave.'+(no.length?` ${list(no)} has no mountain for one, so it goes without.`:'')])}
+  if(s.island!==null)out.push(['I','Island, '+ISLE[s.island].name,'Lay it beside the map with this side up. You can reach it when no hex next to your settlements fits your build or move.'+s.cards.map(c=>ISLENOTE[c.id]?' '+ISLENOTE[c.id]:'').join(''),isle(s.island)]);
   return out}
 function tileList(s){const n={};s.boards.forEach(b=>B[b.id].l.forEach(l=>n[l]=(n[l]||0)+2));if(s.island!==null)n[ISLE[s.island].l[0]]=2;return Object.entries(n)}
 function asText(s){const p=['Top left','Top right','Bottom left','Bottom right'];
@@ -388,7 +384,6 @@ function draw(anim){
   $('note').textContent=bad||msg||(stale?'Your choices changed. Press New setup to use them.':'Keep what you like, then press New setup to redeal the rest.');
   $('note').className='note'+(bad||(stale&&!msg)?' warn':'');
   $('players').value=cfg.players;$('spread').checked=cfg.spread;
-  for(const m in cfg.mode)$('m-'+m).value=cfg.mode[m];
   $('pnote').textContent=cfg.players===5?'The fifth player’s pieces come with Nomads.':'';
   $('picks').innerHTML=Object.keys(SETS).map(i=>{const o=itemsOf(i),row=(a,nm)=>`<div class="pick">${a.map(x=>`<button id="p-${x}" data-do="item" data-i="${x}" aria-pressed="${!cfg.off.includes(x)}">${nm(x)}</button>`).join('')}</div>`;
     return`<fieldset><legend>${SETS[i]}</legend><p class="sub">Boards</p>${row(o.b,bname)}${o.k.length?`<p class="sub">Scoring cards</p>${row(o.k,x=>x)}`:'<p class="sub">One of the 6 task cards is dealt for each Crossroads board in play.</p>'}</fieldset>`}).join('');
@@ -425,12 +420,12 @@ const DO={
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;msg='';$('text').hidden=true;if(!DO[b.dataset.do](b.dataset))draw()});
 document.addEventListener('change',e=>{const i=e.target.id;msg='';
-  if(i==='players'){cfg.players=+e.target.value;if(cur)cur.first=0;refit()}else if(i==='spread')cfg.spread=e.target.checked;else if(i.startsWith('m-')){cfg.mode[i.slice(2)]=e.target.value;refit()}else return;draw()});
+  if(i==='players'){cfg.players=+e.target.value;if(cur)cur.first=0;refit()}else if(i==='spread')cfg.spread=e.target.checked;else return;draw()});
 function start(d){
   let o=d?.cfg?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('kb-setup-1'))}catch{}
   try{if(o?.cfg){cfg={...fresh(),...o.cfg};cur=o.cur;past=o.past||[];
-    /* Saves from before v2 had Caves and Island limited to certain boards by mistake. */
-    if(o.cfg.v!==2){cfg.v=2;cfg.mode={...cfg.mode,caves:'always',island:'always'};refit()}}if(!cur)cur=deal();draw()}
+    /* Saves from before v3 could use variant rules for Capitol, Caves and Island, so work those out again. */
+    if(o.cfg.v!==3){cfg.v=3;delete cfg.mode;refit()}}if(!cur)cur=deal();draw()}
   catch{cfg=fresh();cur=null;past=[];cur=deal();draw()}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({cfg,cur,past}));
 if(hot?.ready)hot.ready(start);else start(hot?.data);
